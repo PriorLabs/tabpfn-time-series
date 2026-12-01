@@ -4,6 +4,7 @@ import pytest
 from tabpfn_time_series import TimeSeriesDataFrame
 
 from tabpfn_time_series.pipeline import _handle_missing_values
+from tabpfn_time_series.features import PeriodicSinCosineFeature
 from tabpfn_time_series.features.feature_transformer import FeatureTransformer
 
 
@@ -132,3 +133,37 @@ def test_feature_transformer_preserves_metadata(sample_tsdf_with_nans):
     assert transformed_test.static_features is not None
     pd.testing.assert_frame_equal(transformed_train.static_features, original_static)
     pd.testing.assert_frame_equal(transformed_test.static_features, original_static)
+
+
+def test_periodic_sin_cosine_uses_per_series_index():
+    """PeriodicSinCosineFeature should index each series independently across train/test."""
+    train_tsdf = TimeSeriesDataFrame.from_data_frame(
+        pd.DataFrame(
+            {
+                "item_id": [0] * 5 + [1] * 3,
+                "timestamp": list(pd.date_range("2024-01-01", periods=5, freq="D"))
+                + list(pd.date_range("2024-01-01", periods=3, freq="D")),
+                "target": np.arange(8, dtype=float),
+            }
+        )
+    )
+    test_tsdf = TimeSeriesDataFrame.from_data_frame(
+        pd.DataFrame(
+            {
+                "item_id": [0] * 2 + [1] * 2,
+                "timestamp": list(pd.date_range("2024-01-06", periods=2, freq="D"))
+                + list(pd.date_range("2024-01-04", periods=2, freq="D")),
+                "target": np.nan,
+            }
+        )
+    )
+
+    transformer = FeatureTransformer([PeriodicSinCosineFeature(periods=[4])])
+    train_out, test_out = transformer.transform(train_tsdf, test_tsdf)
+
+    for item_id in (0, 1):
+        expected_train, expected_test = transformer.transform(
+            train_tsdf.loc[[item_id]], test_tsdf.loc[[item_id]]
+        )
+        pd.testing.assert_frame_equal(train_out.loc[[item_id]], expected_train)
+        pd.testing.assert_frame_equal(test_out.loc[[item_id]], expected_test)
