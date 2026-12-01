@@ -72,6 +72,16 @@ pip install tabpfn-time-series
 
 Both modes pin **TabPFN-3.5**. In `LOCAL` mode `tabpfn` downloads its default checkpoint automatically on first init — accept the license at [ux.priorlabs.ai](https://ux.priorlabs.ai) first. In `CLIENT` mode the cloud API serves its `v3.5_default` model.
 
+**TabPFN-4 (API only).** The cloud API also serves TabPFN-4. Select it with `tabpfn_model_version="v4"` in `CLIENT` mode (requires `tabpfn-client>=0.11.1`):
+
+```python
+from tabpfn_time_series import TabPFNMode, TabPFNTSPipeline
+
+pipeline = TabPFNTSPipeline(tabpfn_mode=TabPFNMode.CLIENT, tabpfn_model_version="v4")
+```
+
+The open-source `tabpfn` package does not ship v4 weights, so `tabpfn_model_version="v4"` raises a `ValueError` in `LOCAL` mode.
+
 ### For Developers
 
 To install the package in editable mode with all development dependencies, run the following command in your terminal:

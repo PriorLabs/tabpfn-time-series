@@ -193,6 +193,7 @@ class TabPFNTimeSeriesPredictor(TimeSeriesPredictor):
         tabpfn_mode: TabPFNMode = TabPFNMode.CLIENT,
         tabpfn_config: dict = TABPFN_DEFAULT_CONFIG,
         tabpfn_output_selection: str = "median",  # mean or median
+        tabpfn_model_version: str | None = None,
     ):
         from tabpfn import TabPFNRegressor
         from tabpfn_client import TabPFNRegressor as TabPFNClientRegressor
@@ -207,7 +208,9 @@ class TabPFNTimeSeriesPredictor(TimeSeriesPredictor):
         return TimeSeriesPredictor.from_tabpfn_family(
             tabpfn_class=tabpfn_class,
             tabpfn_config=resolve_default_model_path(
-                tabpfn_config, client=tabpfn_mode == TabPFNMode.CLIENT
+                tabpfn_config,
+                client=tabpfn_mode == TabPFNMode.CLIENT,
+                model_version=tabpfn_model_version,
             ),
             tabpfn_output_selection=tabpfn_output_selection,
         )

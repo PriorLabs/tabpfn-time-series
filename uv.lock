@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'darwin'",
@@ -6186,7 +6186,7 @@ wheels = [
 
 [[package]]
 name = "tabpfn-client"
-version = "0.10.1"
+version = "0.11.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "backoff" },
@@ -6207,9 +6207,9 @@ dependencies = [
     { name = "typing-extensions", version = "4.16.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "xxhash" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fb/67/39a7f1b733fd26487dc07db9caea586ff787ae7e80c35b159408cb94d8c9/tabpfn_client-0.10.1.tar.gz", hash = "sha256:b65c5c0a9d3a4d9bb2a4e72056e325ef5b8780387760c74ec71a9b9e9a100bc8", size = 440986, upload-time = "2026-11-20T11:30:58.068Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/91/814a686a2f4a1113499950a814189a01fac0c3492603f0806d9b81d5c6ba/tabpfn_client-0.11.2.tar.gz", hash = "sha256:e7b08d5a5a3e717d5d2cbc0f6868ccb6c7e1d5413dd2a184050f1159c68d4bf1", size = 452302, upload-time = "2026-12-01T10:33:58.176Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/76/6e/63287189ee906695352f1393af80f602ed3d0caca0919b18ff81611765eb/tabpfn_client-0.10.1-py3-none-any.whl", hash = "sha256:1df816f24807131eeb70aa1f1c846c70ef499ce3c54777d8d5aadca082826e23", size = 142514, upload-time = "2026-11-20T11:30:56.66Z" },
+    { url = "https://files.pythonhosted.org/packages/88/24/06e616cc009920694a87f900afc741b889b5f7401dac6e30b340543700c1/tabpfn_client-0.11.2-py3-none-any.whl", hash = "sha256:6910f220f636fdbd38f8b737c1755e10c51278298e825cc3b7765abd89cf3f23", size = 149155, upload-time = "2026-12-01T10:33:56.712Z" },
 ]
 
 [[package]]
@@ -6298,7 +6298,7 @@ requires-dist = [
     { name = "shapiq", marker = "extra == 'explainability'", specifier = ">=1.4" },
     { name = "statsmodels", specifier = ">=0.14.5" },
     { name = "tabpfn", specifier = ">=9.2.0" },
-    { name = "tabpfn-client", specifier = ">=0.5.3" },
+    { name = "tabpfn-client", specifier = ">=0.11.1" },
     { name = "tabpfn-common-utils", extras = ["telemetry-interactive"], specifier = ">=0.2.2" },
     { name = "tqdm", specifier = ">=4.66" },
 ]

@@ -249,6 +249,7 @@ class TabPFNTSPipeline:
         tabpfn_mode: TabPFNMode = TabPFNMode.LOCAL,
         tabpfn_output_selection: Literal["mean", "median", "mode"] = "median",
         tabpfn_model_config: dict = TABPFN_DEFAULT_CONFIG,
+        tabpfn_model_version: str | None = None,
         max_featurize_rows: int | None = DEFAULT_MAX_FEATURIZE_ROWS,
         num_workers_per_gpu: int = 1,
         compile: bool = True,
@@ -275,6 +276,11 @@ class TabPFNTSPipeline:
                 Local model_path accepts a checkpoint path or tabpfn.base.ModelSpecs.
                 ModelSpecs shares the supplied weights and processes series sequentially
                 on the configured device. See TABPFN_DEFAULT_CONFIG for defaults.
+            tabpfn_model_version: TabPFN model version, used when `tabpfn_model_config`
+                has no `model_path`. Default: None, which pins TABPFN_MODEL_VERSION
+                ("v3.5"). "v4" is only served by the cloud API, so it requires
+                TabPFNMode.CLIENT and raises a ValueError in LOCAL mode. Cannot be
+                combined with a `model_path`.
             max_featurize_rows: Maximum number of context rows whose features are
                 materialized in host memory at once. When a dataset has more rows than
                 this, series are processed in row-bounded batches to cap peak host RAM
@@ -308,7 +314,9 @@ class TabPFNTSPipeline:
         self.predictor = TimeSeriesPredictor.from_tabpfn_family(
             tabpfn_class=TabPFNClientRegressor if is_client else TabPFNRegressor,
             tabpfn_config=resolve_default_model_path(
-                tabpfn_model_config, client=is_client
+                tabpfn_model_config,
+                client=is_client,
+                model_version=tabpfn_model_version,
             ),
             tabpfn_output_selection=tabpfn_output_selection,
             num_workers_per_gpu=num_workers_per_gpu,

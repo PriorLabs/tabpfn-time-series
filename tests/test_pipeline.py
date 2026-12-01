@@ -107,6 +107,24 @@ class TestTabPFNTSPipeline:
         assert len(result) == 6
         assert "target" in result.columns
 
+    @pytest.mark.uses_tabpfn_client
+    def test_predict_client_mode_v4(self):
+        """TabPFN v4 is served by the cloud API."""
+        maybe_setup_tabpfn_client_on_github_actions()
+
+        context_tsdf = create_context_tsdf()
+        future_tsdf = generate_test_X(context_tsdf, prediction_length=3)
+
+        pipeline = TabPFNTSPipeline(
+            tabpfn_mode=TabPFNMode.CLIENT, tabpfn_model_version="v4"
+        )
+        adapter = pipeline.predictor.inference_routine.__self__
+        assert adapter.model_config["model_path"] == "v4_default"
+        result = pipeline.predict(context_tsdf, future_tsdf)
+
+        assert len(result) == 6
+        assert "target" in result.columns
+
     def test_predict_df_with_prediction_length(self):
         """Test predict_df using prediction_length parameter."""
         context_df = create_context_df()
@@ -233,6 +251,33 @@ def test_default_pipeline_config_pins_v3_5():
         f for f in TABPFN_TS_DEFAULT_FEATURES if isinstance(f, AutoSeasonalFeature)
     ]
     assert autoseason.config["max_top_k"] == 12
+
+
+def test_model_version_v4_is_client_only():
+    """v4 maps to the API's `v4_default` alias and is rejected in LOCAL mode."""
+    from tabpfn_time_series.defaults import resolve_default_model_path
+
+    assert resolve_default_model_path({}, client=True, model_version="v4") == {
+        "model_path": "v4_default"
+    }
+    with pytest.raises(ValueError, match="only available through the API"):
+        resolve_default_model_path({}, client=False, model_version="v4")
+    with pytest.raises(ValueError, match="only available through the API"):
+        TabPFNTSPipeline(tabpfn_mode=TabPFNMode.LOCAL, tabpfn_model_version="v4")
+    with pytest.raises(ValueError, match="not both"):
+        resolve_default_model_path(
+            {"model_path": "v3.5_default"}, client=True, model_version="v4"
+        )
+
+
+def test_v4_resolves_to_its_own_client_model_name():
+    """The client parses model names by substring; v4 must not map to another one."""
+    from tabpfn_time_series.worker.model_adapters.tabpfn_adapter import (
+        parse_tabpfn_client_model_name,
+    )
+
+    assert parse_tabpfn_client_model_name("v4_default") == "v4_default"
+    assert parse_tabpfn_client_model_name("v3.5_default") == "v3.5_default"
 
 
 @pytest.mark.parametrize("cuda", [True, False])
