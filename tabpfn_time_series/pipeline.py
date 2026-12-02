@@ -277,9 +277,10 @@ class TabPFNTSPipeline:
                 ModelSpecs shares the supplied weights and processes series sequentially
                 on the configured device. See TABPFN_DEFAULT_CONFIG for defaults.
             tabpfn_model_version: TabPFN model version, used when `tabpfn_model_config`
-                has no `model_path`. Default: None, which pins TABPFN_MODEL_VERSION
-                ("v3.5"). "v4" is only served by the cloud API, so it requires
-                TabPFNMode.CLIENT and raises a ValueError in LOCAL mode. Cannot be
+                has no `model_path`. Default: None, which pins "v4" in CLIENT mode
+                (TABPFN_CLIENT_MODEL_VERSION) and "v3.5" in LOCAL mode
+                (TABPFN_MODEL_VERSION). "v4" is only served by the cloud API, so
+                it raises a ValueError in LOCAL mode. Cannot be
                 combined with a `model_path`.
             max_featurize_rows: Maximum number of context rows whose features are
                 materialized in host memory at once. When a dataset has more rows than

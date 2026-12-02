@@ -51,7 +51,7 @@ covariate** regression. Concretely:
 
 If your task relies on `past_dynamic` or `static_columns`, performance may be lower than dedicated multivariate / static-aware forecasters.
 
-**Known-covariate lags.** `KnownCovariateLagFeature`, first in `TABPFN_TS_DEFAULT_FEATURES`, adds three columns per numeric or boolean known covariate: its lag 1, its lag at the season length, and its trailing mean over one season. The season comes from the timestamp frequency. The features are computed per series over context + horizon, so a horizon row only reads covariate values (never the target). String or categorical covariates get no extra columns. On the 25 fev-bench tasks with numeric known covariates this lowers SQL by 4.5% on the default v3.5 model (21/25 tasks better, worst task +1.5%), with the largest gains on temperature-driven load forecasting. To turn it off, pass `temporal_features=` a list without it to `TabPFNTSPipeline`.
+**Known-covariate lags.** `KnownCovariateLagFeature`, first in `TABPFN_TS_DEFAULT_FEATURES`, adds three columns per numeric or boolean known covariate: its lag 1, its lag at the season length, and its trailing mean over one season. The season comes from the timestamp frequency. The features are computed per series over context + horizon, so a horizon row only reads covariate values (never the target). String or categorical covariates get no extra columns. On the 25 fev-bench tasks with numeric known covariates this lowers SQL by 4.5% on the v3.5 model (21/25 tasks better, worst task +1.5%), with the largest gains on temperature-driven load forecasting. To turn it off, pass `temporal_features=` a list without it to `TabPFNTSPipeline`.
 
 ## 👉 **Why give us a try?**
 - **Zero-shot forecasting**: this method is extremely fast and requires no training, making it highly accessible for experimenting with your own problems.
@@ -70,14 +70,17 @@ pip install tabpfn-time-series
 
 ### Checkpoint
 
-By default, both modes use **TabPFN-3.5**. In `LOCAL` mode `tabpfn` downloads its default checkpoint automatically on first init — accept the license at [ux.priorlabs.ai](https://ux.priorlabs.ai) first. In `CLIENT` mode the cloud API serves its `v3.5_default` model.
+Each mode pins its default model, so a new cloud or `tabpfn` default does not change your forecasts:
 
-**TabPFN-4 (API only).** In `CLIENT` mode you can select TabPFN-4 instead with `tabpfn_model_version="v4"` (requires `tabpfn-client>=0.11.1`):
+- `CLIENT` mode uses **TabPFN-4** (the API's `v4_default` model; requires `tabpfn-client>=0.11.1`).
+- `LOCAL` mode uses **TabPFN-3.5**. `tabpfn` downloads its default checkpoint automatically on first init — accept the license at [ux.priorlabs.ai](https://ux.priorlabs.ai) first.
+
+Select another version with `tabpfn_model_version`, for example to keep TabPFN-3.5 on the API:
 
 ```python
 from tabpfn_time_series import TabPFNMode, TabPFNTSPipeline
 
-pipeline = TabPFNTSPipeline(tabpfn_mode=TabPFNMode.CLIENT, tabpfn_model_version="v4")
+pipeline = TabPFNTSPipeline(tabpfn_mode=TabPFNMode.CLIENT, tabpfn_model_version="v3.5")
 ```
 
 The open-source `tabpfn` package does not ship v4 weights, so `tabpfn_model_version="v4"` raises a `ValueError` in `LOCAL` mode.

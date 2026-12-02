@@ -1,8 +1,10 @@
 DEFAULT_QUANTILE_CONFIG = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 
-# Pinned in both modes, so a new tabpfn or cloud default cannot change forecasts
-# under a released tabpfn-time-series version.
-TABPFN_MODEL_VERSION = "v3.5"
+# Pinned per mode, so a new tabpfn or cloud default cannot change forecasts
+# under a released tabpfn-time-series version. LOCAL stays on v3.5 because the
+# open-source `tabpfn` package does not ship v4 weights.
+TABPFN_MODEL_VERSION = "v3.5"  # LOCAL mode default
+TABPFN_CLIENT_MODEL_VERSION = "v4"  # CLIENT mode default
 
 # Versions that the cloud API serves but the open-source `tabpfn` package does
 # not ship. They can only be selected in CLIENT mode.
@@ -20,8 +22,9 @@ def resolve_default_model_path(
 ) -> dict:
     """Default `model_path` to a model version's default checkpoint when absent.
 
-    `model_version` defaults to `TABPFN_MODEL_VERSION`. LOCAL mode pins that
-    version's default checkpoint in tabpfn's cache dir; CLIENT mode pins the
+    `model_version` defaults to `TABPFN_CLIENT_MODEL_VERSION` ("v4") in CLIENT
+    mode and to `TABPFN_MODEL_VERSION` ("v3.5") in LOCAL mode. LOCAL mode pins
+    that version's default checkpoint in tabpfn's cache dir; CLIENT mode pins the
     server-side `<version>_default` alias. A user-supplied path passes through
     unchanged and cannot be combined with `model_version`.
 
@@ -38,7 +41,12 @@ def resolve_default_model_path(
             )
         return config
 
-    version = TABPFN_MODEL_VERSION if model_version is None else model_version
+    if model_version is not None:
+        version = model_version
+    elif client:
+        version = TABPFN_CLIENT_MODEL_VERSION
+    else:
+        version = TABPFN_MODEL_VERSION
     if client:
         config["model_path"] = f"{version}_default"
         return config

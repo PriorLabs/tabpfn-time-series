@@ -220,7 +220,7 @@ class TestTabPFNTSPipeline:
             assert "target" in pred
 
 
-def test_default_pipeline_config_pins_v3_5():
+def test_default_pipeline_config_pins_model_versions():
     """Guard against accidental regressions of the ship defaults.
 
     Catches future maintainers who might lower `max_context_length` or
@@ -231,6 +231,7 @@ def test_default_pipeline_config_pins_v3_5():
 
     from tabpfn_time_series import TabPFNTSPipeline
     from tabpfn_time_series.defaults import (
+        TABPFN_CLIENT_MODEL_VERSION,
         TABPFN_MODEL_VERSION,
         resolve_default_model_path,
     )
@@ -239,7 +240,11 @@ def test_default_pipeline_config_pins_v3_5():
     sig = inspect.signature(TabPFNTSPipeline.__init__)
     assert sig.parameters["max_context_length"].default == 32768
     assert TABPFN_MODEL_VERSION == "v3.5"
-    assert resolve_default_model_path({}, client=True) == {"model_path": "v3.5_default"}
+    assert TABPFN_CLIENT_MODEL_VERSION == "v4"
+    assert resolve_default_model_path({}, client=True) == {"model_path": "v4_default"}
+    assert resolve_default_model_path({}, client=True, model_version="v3.5") == {
+        "model_path": "v3.5_default"
+    }
     local_path = resolve_default_model_path({}, client=False)["model_path"]
     assert "v3.5" in Path(local_path).name
     custom = {"model_path": "my.ckpt"}
