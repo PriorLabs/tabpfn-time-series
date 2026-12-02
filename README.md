@@ -100,6 +100,36 @@ For full walkthroughs:
 
 More examples live in the [examples/](examples/) directory.
 
+### Panel model: many related series, one model per step
+
+For panels of related series (for example sales of many products in many
+stores), `PanelForecaster` pools all series into one table and fits **one
+TabPFN model per forecast step** ("direct" forecasting). Each row is a
+(series, forecast origin) pair; its features are lags, rolling means and
+same-season means anchored at the origin, calendar features, known/past
+covariates and static columns. Series ids and string statics are passed raw as
+categorical columns. Targets are scaled per series and log-transformed, then
+mapped back.
+
+```python
+from tabpfn_time_series.panel import PanelConfig, PanelFeaturizer, PanelForecaster, PanelSpec
+
+spec = PanelSpec(id_col="item_id", timestamp_col="timestamp",
+                 target_cols=["target"], horizon=28)
+forecaster = PanelForecaster(
+    tabpfn_model_config={},  # any TabPFNRegressor kwargs, e.g. {"model_path": ...}
+    featurizer=PanelFeaturizer(PanelConfig()),
+)
+pred = forecaster.predict_df(context_df, future_df, spec, quantiles=[0.1, 0.5, 0.9])
+```
+
+`PanelConfig()` uses all past origins for training. Each fit uses TabPFN's
+`fit_mode="fit_with_cache"` (KV cache) by default; set `fit_mode` in
+`tabpfn_model_config` to change it. Optional postprocessing: integer rounding
+for count series (`round_integers`), a zero threshold (`zero_threshold`) and a
+zero-run guard (`zero_guard_steps`). Large tables are split by series into
+several fits (`fit_max_rows`); TabPFN subsamples rows natively within a fit.
+
 ## 📚 Citation
 
 If TabPFN-TS is useful in your research, please cite the [paper](https://arxiv.org/abs/2501.02945v3) (`arXiv:2501.02945`) and the [TabPFN-3 report](https://priorlabs.ai/reports/tabpfn-3) for the TabPFN-TS-3 checkpoint.
