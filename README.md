@@ -70,9 +70,9 @@ pip install tabpfn-time-series
 
 ### Checkpoint
 
-Both modes pin **TabPFN-3.5**. In `LOCAL` mode `tabpfn` downloads its default checkpoint automatically on first init — accept the license at [ux.priorlabs.ai](https://ux.priorlabs.ai) first. In `CLIENT` mode the cloud API serves its `v3.5_default` model.
+By default, both modes use **TabPFN-3.5**. In `LOCAL` mode `tabpfn` downloads its default checkpoint automatically on first init — accept the license at [ux.priorlabs.ai](https://ux.priorlabs.ai) first. In `CLIENT` mode the cloud API serves its `v3.5_default` model.
 
-**TabPFN-4 (API only).** The cloud API also serves TabPFN-4. Select it with `tabpfn_model_version="v4"` in `CLIENT` mode (requires `tabpfn-client>=0.11.1`):
+**TabPFN-4 (API only).** In `CLIENT` mode you can opt in to TabPFN-4 instead. Select it with `tabpfn_model_version="v4"` in `CLIENT` mode (requires `tabpfn-client>=0.11.1`):
 
 ```python
 from tabpfn_time_series import TabPFNMode, TabPFNTSPipeline
