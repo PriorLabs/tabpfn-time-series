@@ -251,16 +251,16 @@ def test_fixed_schema_across_seasonalities_and_data():
             ]
         )
         X, _, Xt, _, info = engine_tables(
-        y,
-        T - H,
-        H,
-        season,
-        None,
-        None,
-        None,
-        None,
-        cfg,
-    )
+            y,
+            T - H,
+            H,
+            season,
+            None,
+            None,
+            None,
+            None,
+            cfg,
+        )
         assert X.shape[1] == Xt.shape[1] == len(info["columns"])
         cols = cols or info["columns"]
         assert info["columns"] == cols == build_columns(cfg)
@@ -315,16 +315,16 @@ def test_lead_mode_schemas():
     with pytest.raises(ValueError):
         y, known, past, static, ts, C, H = toy()
         engine_tables(
-        y,
-        C,
-        H,
-        7,
-        None,
-        None,
-        None,
-        ts,
-        PanelConfig(lead_mode="direct"),
-    )
+            y,
+            C,
+            H,
+            7,
+            None,
+            None,
+            None,
+            ts,
+            PanelConfig(lead_mode="direct"),
+        )
 
 
 def test_direct_rows_cover_only_requested_lead():
@@ -679,16 +679,16 @@ def test_scale_survives_closure_zero_runs_and_inverse_is_clipped():
     for ref in ("context", "origin"):
         cfg = PanelConfig(scale_floor_ref=ref, lead_mode="feature")
         X, ytr, Xt, yte, info = engine_tables(
-        sales,
-        C,
-        H,
-        7,
-        None,
-        None,
-        None,
-        ts,
-        cfg,
-    )
+            sales,
+            C,
+            H,
+            7,
+            None,
+            None,
+            None,
+            ts,
+            cfg,
+        )
         nz_mean = np.array([np.abs(r[:C][r[:C] != 0]).mean() for r in sales])
         sc = info["scale"].reshape(n, H)[:, 0]
         if ref == "context":

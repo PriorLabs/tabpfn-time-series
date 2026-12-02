@@ -112,10 +112,16 @@ categorical columns. Targets are scaled per series and log-transformed, then
 mapped back.
 
 ```python
-from tabpfn_time_series.panel import PanelConfig, PanelFeaturizer, PanelForecaster, PanelSpec
+from tabpfn_time_series.panel import (
+    PanelConfig,
+    PanelFeaturizer,
+    PanelForecaster,
+    PanelSpec,
+)
 
-spec = PanelSpec(id_col="item_id", timestamp_col="timestamp",
-                 target_cols=["target"], horizon=28)
+spec = PanelSpec(
+    id_col="item_id", timestamp_col="timestamp", target_cols=["target"], horizon=28
+)
 forecaster = PanelForecaster(
     tabpfn_model_config={},  # any TabPFNRegressor kwargs, e.g. {"model_path": ...}
     featurizer=PanelFeaturizer(PanelConfig()),
