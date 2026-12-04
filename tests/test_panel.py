@@ -715,3 +715,62 @@ def test_scale_survives_closure_zero_runs_and_inverse_is_clipped():
         rtol=1e-4,
         atol=1e-2,
     )
+
+
+# ------------------------------------------------- split row counts / future
+
+
+@pytest.mark.parametrize("origin_period", [None, 1, 5, "phase"])
+def test_count_panel_rows_matches_enumeration(origin_period):
+    """Per-(series, lead) row counts from prefix sums equal the full enumeration."""
+    y, known, past, static, ts, C, H = toy(n=5, T=120, H=9)
+    y[0, 30:35] = np.nan  # gaps inside the context
+    cfg = PanelConfig(lead_mode="direct", origin_period=origin_period)
+    hist = median_history(y[:, :C])
+    rules = derive_rules(hist, H, 7, steps_per_year(ts[:C]), cfg)
+    eng = PanelEngine(y, C, H, rules, cfg, timestamps=ts)
+    counts = eng.count_panel_rows()
+    eng.set_lead_range(None)
+    ii, _, hh, _ = eng.enumerate_panel(None)
+    expected = np.zeros((y.shape[0], H), dtype=np.int64)
+    np.add.at(expected, (ii, hh - 1), 1)
+    np.testing.assert_array_equal(counts, expected)
+
+
+def _short_future_frames(fut_days):
+    ctx = pd.DataFrame(
+        {
+            "item_id": "a",
+            "timestamp": pd.date_range("2024-01-01", "2024-01-20", freq="D"),
+            "target": np.arange(20.0),
+            "promo": np.arange(20.0),
+        }
+    )
+    fts = pd.to_datetime([f"2024-01-{d:02d}" for d in fut_days])
+    fut = pd.DataFrame({"item_id": "a", "timestamp": fts, "promo": fts.day * 1.0})
+    return ctx, fut
+
+
+def test_incomplete_future_keeps_covariates_on_their_dates():
+    """Future rows for Jan 21 and 23 (H=3): Jan 23's promo stays on Jan 23."""
+    ctx, fut = _short_future_frames([21, 23])
+    spec = PanelSpec(horizon=3, known_covariates=["promo"])
+    dense = PanelFeaturizer(PanelConfig())._dense(
+        ctx, fut, spec, ["promo"], [], [], "D"
+    )
+    C = dense.C
+    got_ts = pd.to_datetime(dense.ts[0, C:])
+    assert list(got_ts) == list(pd.date_range("2024-01-21", periods=3, freq="D"))
+    promo = dense.known[0, C:, 0]
+    assert promo[0] == 21.0 and np.isnan(promo[1]) and promo[2] == 23.0
+
+
+def test_incomplete_future_rejects_off_grid_or_unknown_freq():
+    spec = PanelSpec(horizon=3, known_covariates=["promo"])
+    fz = PanelFeaturizer(PanelConfig())
+    ctx, fut = _short_future_frames([21, 25])  # Jan 25 is beyond the horizon
+    with pytest.raises(ValueError, match="not one of the 3 steps"):
+        fz._dense(ctx, fut, spec, ["promo"], [], [], "D")
+    ctx, fut = _short_future_frames([21, 23])
+    with pytest.raises(ValueError, match="frequency is unknown"):
+        fz._dense(ctx, fut, spec, ["promo"], [], [], None)

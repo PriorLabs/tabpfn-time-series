@@ -259,6 +259,37 @@ class PanelFeaturizer:
             fcount = np.bincount(fc, minlength=n_src)
             fstart = np.concatenate([[0], np.cumsum(fcount)[:-1]])
             fpos = np.arange(len(fc)) - fstart[fc]
+            # A series with fewer than H future rows has gaps: place its rows by
+            # timestamp on the expected grid (not by position), so each
+            # covariate stays on its own date.
+            short = np.flatnonzero((fcount > 0) & (fcount < H))
+            if short.size:
+                if not freq:
+                    raise ValueError(
+                        f"future_df has fewer than horizon={H} rows for "
+                        f"{short.size} series and the frequency is unknown; "
+                        "pass freq or provide complete future rows"
+                    )
+                off = pd.tseries.frequencies.to_offset(freq)
+                for i in short:
+                    sl = slice(fstart[i], fstart[i] + fcount[i])
+                    last = pd.Timestamp(tsa[i, C - 1])
+                    grid = pd.date_range(last, periods=H + 1, freq=off)[1:].asi8
+                    t_i = fts[forder[sl]]
+                    k = np.searchsorted(grid, t_i)
+                    on_grid = (k < H) & (grid[np.minimum(k, H - 1)] == t_i)
+                    if not on_grid.all():
+                        bad = pd.Timestamp(t_i[~on_grid][0])
+                        raise ValueError(
+                            f"future_df timestamp {bad} of series {uniq[i]!r} is "
+                            f"not one of the {H} steps after the last context "
+                            f"timestamp {last} at frequency {freq}"
+                        )
+                    if np.unique(k).size != k.size:
+                        raise ValueError(
+                            f"future_df has duplicate timestamps for series {uniq[i]!r}"
+                        )
+                    fpos[sl] = k
             fk = fpos < H
             fut_rows = (forder[fk], fc[fk], C + fpos[fk])
             tsa[fut_rows[1], fut_rows[2]] = fts[fut_rows[0]]
@@ -720,15 +751,12 @@ class PanelFeaturizer:
             rows_per = eng.obs.sum(axis=1).astype(np.int64)
         else:
             # rows per series of the largest table among the lead ranges (one
-            # table per lead under lead_mode="direct")
-            eng.set_lead_range(None)
-            ii, _, hh, _ = eng.enumerate_panel(None)
-            per_range = [
-                np.bincount(ii[(hh >= a) & (hh <= b)], minlength=n_pool)
-                for a, b in ranges
-            ]
+            # table per lead under lead_mode="direct"). Counted from prefix
+            # sums, without enumerating every (series, origin, lead) row.
+            per_lead = eng.count_panel_rows()
+            per_range = [per_lead[:, a - 1 : b].sum(axis=1) for a, b in ranges]
             rows_per = max(per_range, key=lambda r: int(r.sum())).astype(np.int64)
-            del ii, hh
+            del per_lead
         cap = int(self.config.fit_max_rows)
         n_groups = max(1, -(-int(rows_per.sum()) // cap))
         if n_groups == 1:

@@ -935,6 +935,36 @@ class PanelEngine:
         info = {"candidates": int(total), "stride": stride}
         return ii, oo, hh, info
 
+    def count_panel_rows(self) -> np.ndarray:
+        """Unthinned training-row counts per (series, lead), shape (n, H).
+
+        Equals ``np.bincount`` over ``enumerate_panel(None)`` with all leads
+        (and the same ``origin_period`` filter), but uses prefix sums over the
+        observed mask, so memory stays O(n * C) instead of O(rows)."""
+        H, C = self.H, self.C
+        out = np.zeros((self.n, H), dtype=np.int64)
+        if C <= 0 or self.n == 0:
+            return out
+        lo = self.first + self.rules.min_origin_history - 1
+        p = self.config.origin_step(self.rules.season, H)
+        d = np.arange(C)
+        cache: dict[int, np.ndarray] = {}
+        rows = np.arange(self.n)
+        for h in range(1, H + 1):
+            # destination d = o + h is observed, o >= lo_i, o + h <= C - 1 and
+            # (C - 1 - o) % p == 0, i.e. (C - 1 - d) % p == (-h) % p
+            r = (-h) % p
+            cs = cache.get(r)
+            if cs is None:
+                if p == 1:
+                    cs = self.cs_cnt
+                else:
+                    cs = _cumsum0(self.obs & (((C - 1 - d) % p) == r)[None, :])
+                cache[r] = cs
+            start = np.clip(lo + h, 0, C)
+            out[:, h - 1] = (cs[:, C] - cs[rows, start]).astype(np.int64)
+        return out
+
     def enumerate_guard(self, max_rows: int | None) -> tuple[np.ndarray, np.ndarray]:
         """Observed context steps (i, t), thinned with a fixed stride above max_rows."""
         ii, tt = np.nonzero(self.obs)
