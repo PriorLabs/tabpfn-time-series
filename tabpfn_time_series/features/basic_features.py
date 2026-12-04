@@ -81,7 +81,7 @@ class PeriodicSinCosineFeature(FeatureGenerator):
     def generate(self, df: pd.DataFrame) -> pd.DataFrame:
         # One concat, not per-column assignment: each single-column insert would
         # reallocate the whole block manager.
-        idx = np.arange(len(df))
+        idx = df.groupby(level="item_id", sort=False).cumcount().to_numpy()
         columns = {}
         for i, period in enumerate(self.periods):
             name_suffix = f"{self.name_suffix}_{i}" if self.name_suffix else f"{period}"
