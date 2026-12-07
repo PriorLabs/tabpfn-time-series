@@ -26,7 +26,7 @@ dependencies = [
     "gluonts>=0.16.0",
     # 0.5.3 is the first client that lists the `v3.5_default` alias that
     # `defaults.py` pins in CLIENT mode.
-    "tabpfn-client>=0.5.3",
+    "tabpfn-client>=0.11.1",
     # 9.2.0 is the first release whose estimators take `enable_torch_compile`,
     # which the pipeline sets by default on CUDA.
     "tabpfn>=9.2.0",
