@@ -136,6 +136,9 @@ for count series (`round_integers`), a zero threshold (`zero_threshold`) and a
 zero-run guard (`zero_guard_steps`). Large tables are split by series into
 several fits (`fit_max_rows`); TabPFN subsamples rows natively within a fit.
 
+A runnable example, with a comparison against per-series TabPFN-TS, is in
+[examples/panel_forecasting.py](examples/panel_forecasting.py).
+
 ## 📚 Citation
 
 If TabPFN-TS is useful in your research, please cite the [paper](https://arxiv.org/abs/2501.02945v3) (`arXiv:2501.02945`) and the [TabPFN-3 report](https://priorlabs.ai/reports/tabpfn-3) for the TabPFN-TS-3 checkpoint.

@@ -6,6 +6,7 @@ This folder contains usage examples demonstrating core functionalities of the `t
 
 - `tabpfn_family_model_as_backbone.py`: showcases how to use any TabPFN-family model as the inference backbone.
 - `sklearn_model_as_backbone.py`: showcases how to use any standard Sklearn regressors as the inference backbone.
+- `panel_forecasting.py`: forecasts a panel of related series (synthetic store × product sales with a promo covariate and store/category statics) with `PanelForecaster`, and compares it with the per-series TabPFN-TS adapter and a seasonal-naive baseline (MASE, WQL). Saves `panel_forecasting.png`.
 - `explainability_electricity.py`: explains a forecast with `TabPFNTSExplainer` (partial dependence, window SHAP, forecast decomposition) on the electricity-price dataset. Saves figures to `explainability_outputs/`.
 
 ### Explainability (`explainability_electricity.py`)
