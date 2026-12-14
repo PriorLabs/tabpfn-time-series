@@ -738,10 +738,12 @@ class PanelFeaturizer:
         ranges: list[tuple[int, int]] | None = None,
     ) -> Iterator[PanelTables]:
         """Pooled tables under ``row_policy="split"``: one per (series group,
-        lead range). Groups are whole source series (all their targets), as
-        few as ceil(rows / fit_max_rows), balanced by training-row count
-        (largest first onto the lightest group); a single group when the
-        table fits. Lazily built so only one group's table is in memory."""
+        lead range). Groups are whole source series (all their targets),
+        balanced by training-row count (largest first onto the lightest
+        group): starting from ceil(rows / fit_max_rows) groups, one more until
+        no group exceeds fit_max_rows (a series that alone exceeds it gets its
+        own group); a single group when the table fits. Lazily built so only
+        one group's table is in memory."""
         ranges = ranges or self.lead_ranges(plan)
         dense, rules = self._prepare(context_df, future_df, plan)
         eng = self._engine(dense, rules, plan)
@@ -766,12 +768,22 @@ class PanelFeaturizer:
         del eng
         n_src = len(dense.src_ids)
         src_rows = np.bincount(dense.pool_src, weights=rows_per, minlength=n_src)
-        load = np.zeros(n_groups)
-        group_of = np.zeros(n_src, dtype=np.int64)
-        for s in np.argsort(-src_rows, kind="stable"):
-            g = int(np.argmin(load))
-            group_of[s] = g
-            load[g] += src_rows[s]
+        order = np.argsort(-src_rows, kind="stable")
+        # ceil(rows / cap) is only a lower bound: whole series may not pack into
+        # it (3 series of 60 rows, cap 100). Add groups until every group fits
+        # the cap or holds a single series (a series above the cap alone).
+        while True:
+            load = np.zeros(n_groups)
+            size = np.zeros(n_groups, dtype=np.int64)
+            group_of = np.zeros(n_src, dtype=np.int64)
+            for s in order:
+                g = int(np.argmin(load))
+                group_of[s] = g
+                load[g] += src_rows[s]
+                size[g] += 1
+            if n_groups >= n_src or ((load <= cap) | (size <= 1)).all():
+                break
+            n_groups += 1
         for g in range(n_groups):
             rows = np.flatnonzero(group_of[dense.pool_src] == g)
             if rows.size == 0:

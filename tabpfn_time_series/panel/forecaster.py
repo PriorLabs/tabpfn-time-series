@@ -576,11 +576,15 @@ def vanilla_forecast(
             for c in known:
                 fp[c] = future_df[c].to_numpy() if c in future_df.columns else np.nan
             fut_parts.append(fp)
-    ctx = TimeSeriesDataFrame.from_data_frame(pd.concat(ctx_parts, ignore_index=True))
+    # sorted by (item, timestamp): the features and the output lead order assume
+    # chronological rows, whatever the input order (keys sort in pooled order)
+    ctx = TimeSeriesDataFrame.from_data_frame(
+        pd.concat(ctx_parts, ignore_index=True)
+    ).sort_index()
     if future_df is not None:
         fut = TimeSeriesDataFrame.from_data_frame(
             pd.concat(fut_parts, ignore_index=True)
-        )
+        ).sort_index()
     else:
         from tabpfn_time_series.data_preparation import generate_test_X
 

@@ -263,7 +263,7 @@ def test_split_by_series(panel_features):
     assert len(StubRegressor.seen) == 1
     assert StubRegressor.seen[0]["cfg"]["SUBSAMPLE_SAMPLES"] == max(total // 8, 50)
     StubRegressor.seen = []
-    cap = total // 3 + 1  # -> 3 groups
+    cap = 2 * (total // 5)  # two series per fit -> 3 groups (2, 2, 1 series)
     fc = PanelForecaster(
         model=StubRegressor(n_estimators=8),
         featurizer=PanelFeaturizer(PanelConfig(fit_max_rows=cap, **cfg)),
@@ -271,12 +271,60 @@ def test_split_by_series(panel_features):
     out = fc.predict_df(ctx, fut, spec, q)
     assert len(StubRegressor.seen) == 3 == fc.last_stats["n_groups"]
     assert sum(s["n"] for s in StubRegressor.seen) == total
+    assert all(s["n"] <= cap for s in StubRegressor.seen)
     pooled = fc.featurizer.config.include_ids
     for s in StubRegressor.seen:  # no series split across fits
         assert s["n"] % (total // 5) == 0 or not pooled
     assert out[["item_id", "lead"]].equals(one[["item_id", "lead"]])
     groups = [{d["rows"] for d in [f]} for f in fc.last_stats["fit_details"]]
     assert len(groups) == 3
+
+
+def test_split_groups_never_exceed_cap():
+    """ceil(rows / cap) groups can be too few for whole series: 5 equal series
+    with cap just above total / 3 need 5 fits, not 3 (3 would put 2 series,
+    0.4 * total rows, in one fit)."""
+    ctx, fut, spec = panel_df(n=5)
+    cfg = {"estimator_min_rows": 50, "lead_mode": "feature"}
+    StubRegressor.seen = []
+    PanelForecaster(
+        model=StubRegressor(n_estimators=8),
+        featurizer=PanelFeaturizer(PanelConfig(**cfg)),
+    ).predict_df(ctx, fut, spec, [0.5])
+    total = StubRegressor.seen[0]["n"]
+    StubRegressor.seen = []
+    cap = total // 3 + 1
+    fc = PanelForecaster(
+        model=StubRegressor(n_estimators=8),
+        featurizer=PanelFeaturizer(PanelConfig(fit_max_rows=cap, **cfg)),
+    )
+    fc.predict_df(ctx, fut, spec, [0.5])
+    assert fc.last_stats["n_groups"] == 5 == len(StubRegressor.seen)
+    assert all(s["n"] <= cap for s in StubRegressor.seen)
+    assert sum(s["n"] for s in StubRegressor.seen) == total
+
+
+def test_vanilla_ignores_input_row_order():
+    """vanilla_forecast sorts each series by time: shuffled input rows give the
+    same forecasts, in lead order, as chronological input (the gate scores both
+    arms against time-sorted truth)."""
+    from tabpfn_time_series.panel.forecaster import vanilla_forecast
+
+    ctx, fut, spec = panel_df()
+    q = [0.1, 0.5, 0.9]
+    ref = vanilla_forecast(StubRegressor(use_col=0), ctx, fut, spec, ["promo"], q)
+    shuf = vanilla_forecast(
+        StubRegressor(use_col=0),
+        # time order shuffled within each series; series order kept
+        ctx.sample(frac=1, random_state=0).sort_values("item_id", kind="stable"),
+        fut.sample(frac=1, random_state=1).sort_values("item_id", kind="stable"),
+        spec,
+        ["promo"],
+        q,
+    )
+    pd.testing.assert_frame_equal(ref, shuf)
+    for _, g in ref.groupby("item_id"):
+        assert g["timestamp"].is_monotonic_increasing
 
 
 def test_target_anchored_lags_and_phase_origins():
