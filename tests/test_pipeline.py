@@ -1,4 +1,5 @@
 import os
+import sys
 
 import numpy as np
 import pandas as pd
@@ -218,6 +219,67 @@ class TestTabPFNTSPipeline:
         for pred in predictions_per_window:
             assert isinstance(pred, datasets.DatasetDict)
             assert "target" in pred
+
+
+def test__predict_fev__without_autogluon__passes_targets_and_known_covariates(
+    monkeypatch, tmp_path
+):
+    """`fev` is a core dependency, so `predict_fev` must not need an extra."""
+    # Importing a module that is None in sys.modules raises ModuleNotFoundError.
+    monkeypatch.setitem(sys.modules, "autogluon.timeseries", None)
+    path = tmp_path / "data.parquet"
+    datasets.Dataset.from_list(
+        [
+            {
+                "series": name,
+                "date": pd.date_range("2025-01-01", freq="D", periods=10),
+                "sales": [start + i for i in range(10)],
+                "returns": [start - i for i in range(10)],
+                "promo": [float(i % 2) for i in range(10)],
+                "stock": [float(i) for i in range(10)],
+                "region": "north",
+            }
+            for name, start in [("a", 0.0), ("b", 100.0)]
+        ]
+    ).to_parquet(path)
+    task = fev.Task(
+        dataset_path=str(path),
+        horizon=3,
+        id_column="series",
+        timestamp_column="date",
+        target=["sales", "returns"],
+        known_dynamic_columns=["promo"],
+        past_dynamic_columns=["stock"],
+        static_columns=["region"],
+        quantile_levels=[0.5],
+        eval_metric="WQL",
+    )
+    seen = []
+
+    def predict(self, context_tsdf, future_tsdf, quantiles):
+        """Repeat the last value of each series."""
+        seen.append((context_tsdf, future_tsdf))
+        last = context_tsdf["target"].groupby(level=0).last()
+        items = future_tsdf.index.get_level_values(0)
+        values = last.loc[items].to_numpy()
+        return TimeSeriesDataFrame(
+            pd.DataFrame({"target": values, 0.5: values}, index=future_tsdf.index)
+        )
+
+    monkeypatch.setattr(TabPFNTSPipeline, "predict", predict)
+    pipeline = TabPFNTSPipeline(tabpfn_mode=TabPFNMode.LOCAL)
+    (prediction,), _ = pipeline.predict_fev(task)
+
+    ((past, future),) = seen
+    assert isinstance(past, TimeSeriesDataFrame)
+    assert isinstance(future, TimeSeriesDataFrame)
+    assert past.static_features["region"].tolist() == ["north"] * 4
+    assert set(past.columns) == {"target", "promo"}
+    assert list(future.columns) == ["promo"]
+    assert past.loc["b_sales", "target"].tolist() == [100.0 + i for i in range(7)]
+    assert future.loc["a_sales", "promo"].tolist() == [1.0, 0.0, 1.0]
+    assert prediction["sales"]["predictions"] == [[6.0] * 3, [106.0] * 3]
+    assert prediction["returns"]["predictions"] == [[-6.0] * 3, [94.0] * 3]
 
 
 def test_default_pipeline_config_pins_model_versions():
