@@ -575,8 +575,6 @@ class TabPFNTSPipeline:
         inference_time_s = 0.0
 
         for window in task.iter_windows():
-            # Not the "autogluon" adapter: it needs autogluon.timeseries, which is only
-            # installed with the `benchmarking` extra.
             past_df, future_df, static_df = fev.convert_input_data(
                 window, adapter="pandas", as_univariate=True
             )
