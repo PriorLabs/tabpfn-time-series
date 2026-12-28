@@ -575,9 +575,17 @@ class TabPFNTSPipeline:
         inference_time_s = 0.0
 
         for window in task.iter_windows():
-            past_data, future_data = fev.convert_input_data(
-                window, adapter="autogluon", as_univariate=True
+            past_df, future_df, static_df = fev.convert_input_data(
+                window, adapter="pandas", as_univariate=True
             )
+            columns = {
+                "id_column": task.id_column,
+                "timestamp_column": task.timestamp_column,
+            }
+            past_data = TimeSeriesDataFrame.from_data_frame(
+                past_df, static_features_df=static_df, **columns
+            )
+            future_data = TimeSeriesDataFrame.from_data_frame(future_df, **columns)
 
             # Keep only target and known dynamic columns (if use_covariates=True)
             cols_to_keep = ["target"]
